@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双子星AI辩论台</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 头部 -->
+        <header>
+            <h1>🎭 双子星AI辩论台</h1>
+            <div class="header-actions">
+                <button id="exportBtn" class="btn btn-secondary">📥 导出</button>
+                <button id="promptBtn" class="btn btn-secondary">💬 提示词</button>
+                <button id="historyBtn" class="btn btn-secondary">📚 历史</button>
+                <button id="settingsBtn" class="btn btn-secondary">⚙️ 设置</button>
+            </div>
+        </header>
+
+        <!-- 配置页面 -->
+        <div id="configPage" class="page active">
+            <div class="config-container">
+                <h2>配置辩论</h2>
+                
+                <!-- 辩论主题 -->
+                <div class="form-group">
+                    <label for="topic">辩论主题 *</label>
+                    <input type="text" id="topic" placeholder="例如：人工智能是否会威胁人类？" required>
+                </div>
+
+                <!-- 正方配置 -->
+                <div class="side-config pro-side">
+                    <h3>🔵 正方配置</h3>
+                    <div class="form-group">
+                        <label for="proProvider">AI模型 *</label>
+                        <select id="proProvider" required>
+                            <option value="">请选择...</option>
+                            <option value="qwen">通义千问 (Qwen)</option>
+                            <option value="doubao">豆包 (Doubao)</option>
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="claude">Claude</option>
+                            <option value="ollama">Ollama (本地)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="proModelGroup" style="display:none;">
+                        <label for="proModel">模型版本</label>
+                        <input type="text" id="proModel" placeholder="输入模型名称">
+                        <select id="proModelSelect" style="display:none;">
+                            <option value="">加载中...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="proStance">立场描述（可选）</label>
+                        <input type="text" id="proStance" placeholder="例如：支持AI威胁论">
+                    </div>
+                </div>
+
+                <!-- 反方配置 -->
+                <div class="side-config con-side">
+                    <h3>🔴 反方配置</h3>
+                    <div class="form-group">
+                        <label for="conProvider">AI模型 *</label>
+                        <select id="conProvider" required>
+                            <option value="">请选择...</option>
+                            <option value="qwen">通义千问 (Qwen)</option>
+                            <option value="doubao">豆包 (Doubao)</option>
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="claude">Claude</option>
+                            <option value="ollama">Ollama (本地)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="conModelGroup" style="display:none;">
+                        <label for="conModel">模型版本</label>
+                        <input type="text" id="conModel" placeholder="输入模型名称">
+                        <select id="conModelSelect" style="display:none;">
+                            <option value="">加载中...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="conStance">立场描述（可选）</label>
+                        <input type="text" id="conStance" placeholder="例如：反对AI威胁论">
+                    </div>
+                </div>
+
+                <!-- 辩论设置 -->
+                <div class="debate-settings">
+                    <div class="form-group">
+                        <label for="firstSpeaker">发言顺序</label>
+                        <select id="firstSpeaker">
+                            <option value="pro">正方先发言</option>
+                            <option value="con">反方先发言</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="maxRounds">辩论轮次</label>
+                        <input type="number" id="maxRounds" value="3" min="0" max="50">
+                        <small style="color: #666;">设为0表示无限轮次，手动停止</small>
+                    </div>
+                </div>
+
+                <!-- 开始按钮 -->
+                <button id="startDebateBtn" class="btn btn-primary btn-large">🚀 开始辩论</button>
+            </div>
+        </div>
+
+        <!-- 辩论页面 -->
+        <div id="debatePage" class="page">
+            <div class="debate-header">
+                <div class="debate-info">
+                    <h2 id="debateTopic">辩论主题</h2>
+                    <div class="debate-participants">
+                        <span class="participant pro">🔵 正方: <span id="proModelInfo">-</span></span>
+                        <span class="vs">VS</span>
+                        <span class="participant con">🔴 反方: <span id="conModelInfo">-</span></span>
+                    </div>
+                </div>
+                <div class="debate-controls">
+                    <span id="debateProgress">准备中...</span>
+                    <button id="stopDebateBtn" class="btn btn-danger">⏹ 停止</button>
+                    <button id="backToConfigBtn" class="btn btn-secondary">← 返回</button>
+                </div>
+            </div>
+
+            <!-- 聊天式消息区域 -->
+            <div class="chat-container">
+                <div id="messagesContainer" class="messages-list"></div>
+            </div>
+        </div>
+
+        <!-- 设置页面 -->
+        <div id="settingsPage" class="page">
+            <div class="settings-container">
+                <h2>⚙️ API密钥设置</h2>
+                <p class="warning">⚠️ 密钥将保存在浏览器本地存储中，请妥善保管</p>
+                
+                <div class="form-group">
+                    <label for="qwenKey">通义千问 API Key</label>
+                    <input type="password" id="qwenKey" placeholder="sk-...">
+                </div>
+                
+                <div class="form-group">
+                    <label for="doubaoKey">豆包 API Key</label>
+                    <input type="password" id="doubaoKey" placeholder="sk-...">
+                </div>
+                
+                <div class="form-group">
+                    <label for="deepseekKey">DeepSeek API Key</label>
+                    <input type="password" id="deepseekKey" placeholder="sk-...">
+                </div>
+                
+                <div class="form-group">
+                    <label for="claudeKey">Claude API Key</label>
+                    <input type="password" id="claudeKey" placeholder="sk-...">
+                </div>
+                
+                <div class="form-group">
+                    <label for="ollamaUrl">Ollama 服务地址</label>
+                    <input type="text" id="ollamaUrl" value="http://localhost:11434" placeholder="http://localhost:11434">
+                    <button id="testOllamaBtn" class="btn btn-secondary btn-small">测试连接</button>
+                </div>
+                
+                <div class="settings-actions">
+                    <button id="saveSettingsBtn" class="btn btn-primary">💾 保存设置</button>
+                    <button id="closeSettingsBtn" class="btn btn-secondary">✕ 关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录页面 -->
+        <div id="historyPage" class="page">
+            <div class="history-container">
+                <div class="history-header">
+                    <h2>📚 历史记录</h2>
+                    <button id="clearHistoryBtn" class="btn btn-danger btn-small">🗑️ 清空全部</button>
+                </div>
+                <div id="historyList" class="history-list"></div>
+                <button id="closeHistoryBtn" class="btn btn-secondary">✕ 关闭</button>
+            </div>
+        </div>
+
+        <!-- 历史详情页面 -->
+        <div id="historyDetailPage" class="page">
+            <div class="history-detail-container">
+                <div class="history-detail-header">
+                    <button id="backToHistoryBtn" class="btn btn-secondary">← 返回列表</button>
+                    <button id="deleteHistoryBtn" class="btn btn-danger btn-small">🗑️ 删除</button>
+                </div>
+                <div id="historyDetailContent"></div>
+            </div>
+        </div>
+
+        <!-- 导出页面 -->
+        <div id="exportPage" class="page">
+            <div class="export-container">
+                <h2>📥 导出辩论记录</h2>
+                <div class="export-selector">
+                    <label>选择要导出的辩论</label>
+                    <select id="exportDebateSelect">
+                        <option value="">请选择辩论记录...</option>
+                    </select>
+                </div>
+                <div class="export-formats">
+                    <h3>选择导出格式</h3>
+                    <div class="format-buttons">
+                        <button class="btn btn-primary" onclick="exportDebate('txt')">📄 TXT</button>
+                        <button class="btn btn-primary" onclick="exportDebate('md')">📝 Markdown</button>
+                        <button class="btn btn-primary" onclick="exportDebate('png')">🖼️ PNG</button>
+                        <button class="btn btn-primary" onclick="exportDebate('jpg')">🖼️ JPG</button>
+                    </div>
+                </div>
+                <button id="closeExportBtn" class="btn btn-secondary">← 返回</button>
+            </div>
+        </div>
+
+        <!-- 提示词页面 -->
+        <div id="promptPage" class="page">
+            <div class="prompt-container">
+                <h2>💬 自定义提示词</h2>
+                
+                <div class="prompt-section">
+                    <h3>🔵 正方提示词</h3>
+                    <textarea id="proPrompt" rows="6" placeholder="输入正方AI的系统提示词..."></textarea>
+                    <button class="btn btn-secondary btn-small" onclick="resetPrompt('pro')">恢复默认</button>
+                </div>
+
+                <div class="prompt-section">
+                    <h3>🔴 反方提示词</h3>
+                    <textarea id="conPrompt" rows="6" placeholder="输入反方AI的系统提示词..."></textarea>
+                    <button class="btn btn-secondary btn-small" onclick="resetPrompt('con')">恢复默认</button>
+                </div>
+
+                <div class="prompt-actions">
+                    <button id="savePromptBtn" class="btn btn-primary">💾 保存提示词</button>
+                    <button id="closePromptBtn" class="btn btn-secondary">← 返回</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast通知 -->
+    <div id="toast" class="toast"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
